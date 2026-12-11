@@ -1,12 +1,12 @@
 {
   "actualizat": "2026-12-11",
-  "sursa": "Aquatim: decizia ANRSC nr. 83/09.06.2026, în vigoare din 01.07.2026. PPC: estimare din tariful de serviciu universal Banat, 1,65 RON/kWh cu TVA (până la 01.01.2027) – înlocuiți cu valorile din factură.",
+  "sursa": "Aquatim: decizia ANRSC nr. 83/09.06.2026, în vigoare din 01.07.2026. PPC: preț final 1,48 RON/kWh cu TVA.",
   "tarife": {
     "apaPotabila": 9.43,
     "canalizare": 9.55,
     "tvaApa": 11,
     "tvaCanalizare": 11,
-    "pretEnergie": 0.998636,
+    "pretEnergie": 0.85814,
     "distributieTransport": 0.365,
     "certificateCogenerare": 0,
     "acciza": 0,

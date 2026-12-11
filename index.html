@@ -316,16 +316,16 @@ const DEFAULTS = {
   canalizare: 9.55,       // RON/m³ fără TVA – Aquatim, din 01.07.2026 (ANRSC 83/2026)
   tvaApa: 11,             // % – de verificat pe factură
   tvaCanalizare: 11,      // % – de verificat pe factură
-  // Energie PPC – ESTIMARE pornind de la tariful de serviciu universal Banat: 1,65 RON/kWh cu TVA (valabil până la 01.01.2027).
-  // 1,65 / 1,21 = 1,363636 RON/kWh fără TVA = 0,365 rețea + 0,998636 restul.
+  // Energie PPC – preț final 1,48 RON/kWh cu TVA (comunicat de utilizator, 11.12.2026).
+  // 1,48 / 1,21 = 1,223140 RON/kWh fără TVA = 0,365 rețea + 0,858140 restul.
   // Până completați din factură, „pretEnergie” include și certificatele verzi, cogenerarea și acciza.
-  pretEnergie: 0.998636,    // RON/kWh – de înlocuit cu valoarea din factura PPC
+  pretEnergie: 0.858140,    // RON/kWh – de înlocuit cu valoarea din factura PPC
   distributieTransport: 0.365, // RON/kWh – tarife reglementate joasă tensiune
   certificateCogenerare: 0.00, // RON/kWh – de completat din factură (acum inclus în pretEnergie)
   acciza: 0.00,           // RON/kWh – de completat din factură (acum inclus în pretEnergie)
   abonament: 0.00,        // RON/lună
   tvaEnergie: 21,         // %
-  pretFinalKwh: 1.65      // RON/kWh cu TVA inclus – folosit doar la opțiunea all-inclusive
+  pretFinalKwh: 1.48      // RON/kWh cu TVA inclus – folosit doar la opțiunea all-inclusive
 };
 
 const STORAGE_KEY = 'calculatorUtilitatiTimisoara.v1';
@@ -384,8 +384,9 @@ function loadState() {
     const saved = JSON.parse(raw);
     for (const k of Object.keys(DEFAULTS)) {
       const v = saved?.tarife?.[k];
-      // Un 0 salvat peste un implicit nenul înseamnă „necompletat” (versiunile vechi aveau 0) – păstrăm implicitul.
-      if (v === 0 && DEFAULTS[k] > 0) continue;
+      // Doar salvările din prima versiune (fără „v”) aveau 0 = „necompletat”; acolo păstrăm implicitul.
+      // În salvările noi, 0 este o valoare aleasă de utilizator și se respectă.
+      if (!saved.v && v === 0 && DEFAULTS[k] > 0) continue;
       if (typeof v === 'number' && isFinite(v) && v >= 0) state.tarife[k] = v;
     }
     state.allInclusive = !!saved?.allInclusive;
@@ -404,6 +405,7 @@ function loadState() {
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      v: 2,
       tarife: state.tarife,
       allInclusive: state.allInclusive,
       online: state.online,
@@ -476,9 +478,18 @@ function render() {
   const p = calcPower(kwh, t, state.allInclusive);
   $('pDetailed').classList.toggle('hidden', p.allInclusive);
   $('pAllRows').classList.toggle('hidden', !p.allInclusive);
-  $('allHint').textContent = p.allInclusive
-    ? `kWh × ${num(t.pretFinalKwh)} RON/kWh (TVA ${num(t.tvaEnergie)}% inclus)`
-    : 'Calculul folosește doar prețul final din setări, cu TVA inclus.';
+  // Prețul efectiv pe kWh (cu TVA) din componente, ca să se vadă dacă diferă de prețul all-inclusive
+  const pretComp = (t.pretEnergie + t.distributieTransport + t.certificateCogenerare + t.acciza) * (1 + t.tvaEnergie / 100);
+  const fmt4 = v => new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v);
+  if (p.allInclusive) {
+    $('allHint').textContent = `Bifat: kWh × ${fmt4(t.pretFinalKwh)} RON/kWh (TVA ${num(t.tvaEnergie)}% inclus). Componentele din setări nu se folosesc.`;
+  } else {
+    let h = `Nebifat: se calculează pe componente ≈ ${fmt4(pretComp)} RON/kWh cu TVA` + (t.abonament ? ' + abonament' : '') + '.';
+    if (Math.abs(pretComp - t.pretFinalKwh) > 0.005) {
+      h += ` Prețul all-inclusive din setări (${fmt4(t.pretFinalKwh)} RON/kWh) diferă – bifați pentru a-l folosi pe acela.`;
+    }
+    $('allHint').textContent = h;
+  }
   if (p.allInclusive) {
     $('pAllVal').textContent = ron(p.total);
     $('pAllDet').textContent = `${num(kwh)} kWh × ${num(t.pretFinalKwh)} RON/kWh`;
