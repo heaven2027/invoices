@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator utilități – Timișoara</title>
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --text: #1d2433;
+    --muted: #6b7486;
+    --border: #e2e6ee;
+    --water: #1e88e5;
+    --water-soft: #e8f2fd;
+    --power: #f59e0b;
+    --power-soft: #fef5e4;
+    --total: #10b981;
+    --total-soft: #e7f8f1;
+    --danger: #d64545;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 16px rgba(16,24,40,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 28px 18px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 1.5rem; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: .95rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button {
+    font: inherit;
+    font-size: .92rem;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: #f7f8fb; border-color: #cfd5e1; }
+  button.primary { background: var(--text); color: #fff; border-color: var(--text); }
+  button.primary:hover { background: #2d3748; }
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 12px 18px 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    border-top: 4px solid var(--border);
+  }
+  .card.water { border-top-color: var(--water); }
+  .card.power { border-top-color: var(--power); }
+  .card.total { border-top-color: var(--total); grid-column: 1 / -1; }
+  .card.settings { grid-column: 1 / -1; }
+  .card h2 { margin: 0 0 14px; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+  .card h2 small { font-weight: 400; color: var(--muted); font-size: .85rem; }
+  label.field { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 6px; }
+  .input-wrap { position: relative; }
+  .input-wrap input { padding-right: 52px; }
+  .input-wrap .unit {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: .9rem; pointer-events: none;
+  }
+  input[type="text"] {
+    width: 100%;
+    font: inherit;
+    font-size: 1.15rem;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fbfcfe;
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type="text"]:focus { border-color: #9aa6bd; box-shadow: 0 0 0 3px rgba(30,136,229,.12); background: #fff; }
+  input.invalid { border-color: var(--danger); background: #fff6f6; }
+  .msg { min-height: 1.2em; font-size: .82rem; color: var(--danger); margin: 5px 2px 0; }
+  .check {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin: 12px 0 0; font-size: .92rem; cursor: pointer; user-select: none;
+  }
+  .check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--power); }
+  .check .hint { color: var(--muted); font-size: .82rem; display: block; }
+  table.breakdown { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .93rem; }
+  table.breakdown td { padding: 7px 0; border-bottom: 1px dashed var(--border); vertical-align: top; }
+  table.breakdown td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 10px; }
+  table.breakdown td .sub { display: block; color: var(--muted); font-size: .78rem; }
+  table.breakdown tr.sep td { border-bottom: 1px solid var(--border); }
+  table.breakdown tr.strong td { font-weight: 600; }
+  table.breakdown tr.grand td {
+    border-bottom: none; font-size: 1.12rem; font-weight: 700; padding-top: 12px;
+  }
+  .water tr.grand td.v { color: var(--water); }
+  .power tr.grand td.v { color: #c27803; }
+  table.breakdown tr.muted td { color: #a3abbb; }
+  .total-grid { display: grid; grid-template-columns: 1fr auto 1fr auto 1.3fr; align-items: center; gap: 12px; }
+  .tile { border-radius: 12px; padding: 14px 16px; }
+  .tile .lbl { font-size: .85rem; color: var(--muted); }
+  .tile .val { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile.w { background: var(--water-soft); }
+  .tile.p { background: var(--power-soft); }
+  .tile.t { background: var(--total-soft); }
+  .tile.t .val { font-size: 1.7rem; color: #047857; }
+  .op { font-size: 1.5rem; color: var(--muted); text-align: center; }
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 6px; }
+  .settings-grid h3 { margin: 0 0 10px; font-size: 1rem; }
+  .set-row { display: grid; grid-template-columns: 1fr 150px; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .set-row label { font-size: .88rem; }
+  .set-row label small { display: block; color: var(--muted); font-size: .76rem; }
+  .set-row input { font-size: .95rem; padding: 7px 10px; text-align: right; }
+  .settings-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .settings-foot .note { color: var(--muted); font-size: .84rem; }
+  .hidden { display: none !important; }
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    box-shadow: var(--shadow);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer { max-width: 1040px; margin: 0 auto; padding: 4px 18px 32px; color: var(--muted); font-size: .85rem; text-align: center; }
+
+  .update-banner {
+    max-width: 1004px; margin: 8px auto 0; padding: 14px 16px;
+    background: #eef6ff; border: 1px solid #bcd8f7; border-radius: 12px;
+    font-size: .92rem;
+  }
+  .update-banner strong { display: block; margin-bottom: 6px; }
+  .update-banner ul { margin: 4px 0 10px; padding-left: 20px; }
+  .update-banner li { font-variant-numeric: tabular-nums; }
+  .update-banner .src { color: var(--muted); font-size: .82rem; margin-bottom: 10px; }
+  .update-banner .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wrap-banner { padding: 0 18px; }
+  .online-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .online-box h3 { margin: 0 0 8px; font-size: 1rem; }
+  .online-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .online-row input[type="text"] { flex: 1 1 320px; font-size: .9rem; padding: 8px 10px; }
+  .online-status { font-size: .84rem; color: var(--muted); margin-top: 8px; }
+  .online-status.ok { color: #047857; }
+  .online-status.err { color: var(--danger); }
+  .online-box .check { margin-top: 8px; }
+
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    .settings-grid { grid-template-columns: 1fr; }
+    .total-grid { grid-template-columns: 1fr; gap: 6px; }
+    .op { font-size: 1.1rem; line-height: 1; }
+    header h1 { font-size: 1.3rem; }
+    .actions { width: 100%; }
+    .actions button { flex: 1; }
+  }
+  @media (max-width: 400px) {
+    .set-row { grid-template-columns: 1fr 120px; }
+    .card { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Calculator utilități</h1>
+    <p>Apă (Aquatim) și energie electrică (PPC Energie) – Timișoara</p>
+  </div>
+  <div class="actions">
+    <button type="button" id="btnSettings" aria-expanded="false" aria-controls="settingsCard">⚙️ Setări tarife</button>
+    <button type="button" id="btnCopy" class="primary">📋 Copiază rezumatul</button>
+  </div>
+</header>
+
+<div class="wrap-banner">
+  <div class="update-banner hidden" id="updBanner" role="alert">
+    <strong>🔔 Au apărut tarife noi online</strong>
+    <ul id="updList"></ul>
+    <div class="src" id="updSrc"></div>
+    <div class="btns">
+      <button type="button" class="primary" id="btnApply">Aplică tarifele noi</button>
+      <button type="button" id="btnIgnore">Ignoră</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- Setări tarife -->
+  <section class="card settings hidden" id="settingsCard">
+    <h2>⚙️ Setări tarife <small>actualizați după ultima factură</small></h2>
+    <div class="settings-grid">
+      <div>
+        <h3>💧 Apă – Aquatim</h3>
+        <div id="setWater"></div>
+      </div>
+      <div>
+        <h3>⚡ Energie – PPC</h3>
+        <div id="setPower"></div>
+      </div>
+    </div>
+    <div class="msg" id="msgSettings"></div>
+    <div class="online-box">
+      <h3>🌐 Verificare online a tarifelor</h3>
+      <label class="field" for="inUrl">Adresa fișierului tarife.json (de ex. linkul „Raw” al unui GitHub Gist)</label>
+      <div class="online-row">
+        <input type="text" id="inUrl" autocomplete="off" spellcheck="false" placeholder="https://gist.githubusercontent.com/…/raw/tarife.json">
+        <button type="button" id="btnCheck">🔄 Verifică acum</button>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="chkAuto">
+        <span>Verifică automat în fundal
+          <span class="hint">La deschiderea paginii, la fiecare 6 ore cât timp e deschisă și când revine conexiunea la internet.</span>
+        </span>
+      </label>
+      <div class="online-status" id="onlineStatus"></div>
+    </div>
+    <div class="settings-foot">
+      <span class="note">Modificările se salvează automat în acest browser.</span>
+      <button type="button" id="btnReset">↺ Resetează la valorile implicite</button>
+    </div>
+  </section>
+
+  <!-- Apă -->
+  <section class="card water">
+    <h2>💧 Apă <small>Aquatim</small></h2>
+    <label class="field" for="inWater">Consum apă</label>
+    <div class="input-wrap">
+      <input type="text" id="inWater" inputmode="decimal" autocomplete="off" placeholder="0">
+      <span class="unit">m³</span>
+    </div>
+    <div class="msg" id="msgWater"></div>
+    <table class="breakdown">
+      <tr><td>Apă potabilă<span class="sub" id="wPotDet"></span></td><td class="v" id="wPot"></td></tr>
+      <tr><td>Canalizare (ape uzate)<span class="sub" id="wCanDet"></span></td><td class="v" id="wCan"></td></tr>
+      <tr class="sep strong"><td>Subtotal fără TVA</td><td class="v" id="wSub"></td></tr>
+      <tr><td>TVA<span class="sub" id="wTvaDet"></span></td><td class="v" id="wTva"></td></tr>
+      <tr class="grand"><td>TOTAL apă</td><td class="v" id="wTot"></td></tr>
+    </table>
+  </section>
+
+  <!-- Energie -->
+  <section class="card power">
+    <h2>⚡ Energie electrică <small>PPC</small></h2>
+    <label class="field" for="inPower">Consum energie</label>
+    <div class="input-wrap">
+      <input type="text" id="inPower" inputmode="decimal" autocomplete="off" placeholder="0">
+      <span class="unit">kWh</span>
+    </div>
+    <div class="msg" id="msgPower"></div>
+    <label class="check">
+      <input type="checkbox" id="chkAll">
+      <span>Preț final all-inclusive per kWh
+        <span class="hint" id="allHint"></span>
+      </span>
+    </label>
+    <table class="breakdown" id="powerTable">
+      <tbody id="pDetailed">
+        <tr><td>Energie activă<span class="sub" id="pEnDet"></span></td><td class="v" id="pEn"></td></tr>
+        <tr><td>Distribuție + transport<span class="sub" id="pDistDet"></span></td><td class="v" id="pDist"></td></tr>
+        <tr><td>Certificate verzi + cogenerare<span class="sub" id="pCertDet"></span></td><td class="v" id="pCert"></td></tr>
+        <tr><td>Acciză<span class="sub" id="pAccDet"></span></td><td class="v" id="pAcc"></td></tr>
+        <tr id="rowAbon"><td>Abonament / cost fix lunar</td><td class="v" id="pAbon"></td></tr>
+      </tbody>
+      <tbody id="pAllRows" class="hidden">
+        <tr><td>Energie (preț final, TVA inclus)<span class="sub" id="pAllDet"></span></td><td class="v" id="pAllVal"></td></tr>
+      </tbody>
+      <tbody>
+        <tr class="sep strong"><td>Subtotal fără TVA</td><td class="v" id="pSub"></td></tr>
+        <tr><td>TVA<span class="sub" id="pTvaDet"></span></td><td class="v" id="pTva"></td></tr>
+        <tr class="grand"><td>TOTAL energie</td><td class="v" id="pTot"></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Total -->
+  <section class="card total">
+    <h2>🧾 Total general</h2>
+    <div class="total-grid">
+      <div class="tile w"><div class="lbl">💧 Total apă</div><div class="val" id="gW"></div></div>
+      <div class="op">+</div>
+      <div class="tile p"><div class="lbl">⚡ Total energie</div><div class="val" id="gP"></div></div>
+      <div class="op">=</div>
+      <div class="tile t"><div class="lbl">TOTAL UTILITĂȚI</div><div class="val" id="gT"></div></div>
+    </div>
+  </section>
+</main>
+
+<footer>Valorile sunt estimative. Verificați tarifele actuale pe factura Aquatim / PPC.</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// ===== Valori implicite – modificați aici =====
+const DEFAULTS = {
+  apaPotabila: 9.43,      // RON/m³ fără TVA – Aquatim, din 01.07.2026 (ANRSC 83/2026)
+  canalizare: 9.55,       // RON/m³ fără TVA – Aquatim, din 01.07.2026 (ANRSC 83/2026)
+  tvaApa: 11,             // % – de verificat pe factură
+  tvaCanalizare: 11,      // % – de verificat pe factură
+  // Energie PPC – ESTIMARE pornind de la tariful de serviciu universal Banat: 1,65 RON/kWh cu TVA (valabil până la 01.01.2027).
+  // 1,65 / 1,21 = 1,363636 RON/kWh fără TVA = 0,365 rețea + 0,998636 restul.
+  // Până completați din factură, „pretEnergie” include și certificatele verzi, cogenerarea și acciza.
+  pretEnergie: 0.998636,    // RON/kWh – de înlocuit cu valoarea din factura PPC
+  distributieTransport: 0.365, // RON/kWh – tarife reglementate joasă tensiune
+  certificateCogenerare: 0.00, // RON/kWh – de completat din factură (acum inclus în pretEnergie)
+  acciza: 0.00,           // RON/kWh – de completat din factură (acum inclus în pretEnergie)
+  abonament: 0.00,        // RON/lună
+  tvaEnergie: 21,         // %
+  pretFinalKwh: 1.65      // RON/kWh cu TVA inclus – folosit doar la opțiunea all-inclusive
+};
+
+const STORAGE_KEY = 'calculatorUtilitatiTimisoara.v1';
+
+// Adresa implicită a fișierului tarife.json verificat online (gol = nesetată; se poate completa și din Setări)
+const TARIFE_URL_IMPLICIT = '';
+const INTERVAL_VERIFICARE_MS = 6 * 60 * 60 * 1000; // 6 ore
+
+// Descrierea câmpurilor din panoul de setări
+const SETTINGS_FIELDS = {
+  water: [
+    { key: 'apaPotabila',   label: 'Apă potabilă',            unit: 'RON/m³ fără TVA' },
+    { key: 'canalizare',    label: 'Canalizare / ape uzate',   unit: 'RON/m³ fără TVA' },
+    { key: 'tvaApa',        label: 'TVA apă potabilă',         unit: '%', pct: true },
+    { key: 'tvaCanalizare', label: 'TVA canalizare',           unit: '%', pct: true }
+  ],
+  power: [
+    { key: 'pretEnergie',           label: 'Preț energie activă',            unit: 'RON/kWh' },
+    { key: 'distributieTransport',  label: 'Distribuție + transport',        unit: 'RON/kWh' },
+    { key: 'certificateCogenerare', label: 'Certificate verzi + cogenerare', unit: 'RON/kWh' },
+    { key: 'acciza',                label: 'Acciză',                         unit: 'RON/kWh' },
+    { key: 'abonament',             label: 'Abonament / cost fix',           unit: 'RON/lună (opțional)' },
+    { key: 'tvaEnergie',            label: 'TVA energie',                    unit: '%', pct: true },
+    { key: 'pretFinalKwh',          label: 'Preț final all-inclusive',       unit: 'RON/kWh cu TVA inclus' }
+  ]
+};
+
+// ===== Utilitare =====
+const $ = id => document.getElementById(id);
+const fmtMoney = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtNum = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 0, maximumFractionDigits: 6 });
+const ron = v => fmtMoney.format(v) + ' RON';
+const num = v => fmtNum.format(v);
+
+// Acceptă „12,5” și „12.5”. Returnează număr ≥ 0, null pentru gol, NaN pentru invalid.
+function parseInput(str) {
+  const s = String(str).trim().replace(/\s/g, '').replace(',', '.');
+  if (s === '') return null;
+  if (!/^-?\d*\.?\d*$/.test(s) || s === '.' || s === '-' ) return NaN;
+  const n = Number(s);
+  if (!isFinite(n) || n < 0) return NaN;
+  return n;
+}
+
+let state = {
+  tarife: { ...DEFAULTS },
+  allInclusive: false,
+  online: { url: TARIFE_URL_IMPLICIT, auto: true, lastCheck: null, ignored: null }
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    for (const k of Object.keys(DEFAULTS)) {
+      const v = saved?.tarife?.[k];
+      // Un 0 salvat peste un implicit nenul înseamnă „necompletat” (versiunile vechi aveau 0) – păstrăm implicitul.
+      if (v === 0 && DEFAULTS[k] > 0) continue;
+      if (typeof v === 'number' && isFinite(v) && v >= 0) state.tarife[k] = v;
+    }
+    state.allInclusive = !!saved?.allInclusive;
+    if (saved?.inWater != null) $('inWater').value = saved.inWater;
+    if (saved?.inPower != null) $('inPower').value = saved.inPower;
+    if (saved?.online) {
+      const o = saved.online;
+      if (typeof o.url === 'string' && o.url.trim()) state.online.url = o.url;
+      if (typeof o.auto === 'boolean') state.online.auto = o.auto;
+      if (typeof o.lastCheck === 'number') state.online.lastCheck = o.lastCheck;
+      if (typeof o.ignored === 'string') state.online.ignored = o.ignored;
+    }
+  } catch (e) { /* localStorage indisponibil sau corupt – folosim valorile implicite */ }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      tarife: state.tarife,
+      allInclusive: state.allInclusive,
+      online: state.online,
+      inWater: $('inWater').value,
+      inPower: $('inPower').value
+    }));
+  } catch (e) { /* ignorăm */ }
+}
+
+// ===== Citire consum cu validare =====
+function readConsumption(inputId, msgId) {
+  const el = $(inputId);
+  const n = parseInput(el.value);
+  if (Number.isNaN(n)) {
+    el.classList.add('invalid');
+    $(msgId).textContent = 'Valoare invalidă sau negativă – a fost ignorată (se folosește 0).';
+    return 0;
+  }
+  el.classList.remove('invalid');
+  $(msgId).textContent = '';
+  return n ?? 0;
+}
+
+// ===== Calcule =====
+function calcWater(m3, t) {
+  const potabila = m3 * t.apaPotabila;
+  const canal = m3 * t.canalizare;
+  const tvaPot = potabila * t.tvaApa / 100;
+  const tvaCan = canal * t.tvaCanalizare / 100;
+  const subtotal = potabila + canal;
+  const tva = tvaPot + tvaCan;
+  return { m3, potabila, canal, tvaPot, tvaCan, subtotal, tva, total: subtotal + tva };
+}
+
+function calcPower(kwh, t, allInclusive) {
+  if (allInclusive) {
+    const total = kwh * t.pretFinalKwh;
+    const subtotal = total / (1 + t.tvaEnergie / 100);
+    return { kwh, allInclusive: true, total, subtotal, tva: total - subtotal };
+  }
+  const energie = kwh * t.pretEnergie;
+  const distributie = kwh * t.distributieTransport;
+  const certificate = kwh * t.certificateCogenerare;
+  const acciza = kwh * t.acciza;
+  const abonament = t.abonament;
+  const subtotal = energie + distributie + certificate + acciza + abonament;
+  const tva = subtotal * t.tvaEnergie / 100;
+  return { kwh, allInclusive: false, energie, distributie, certificate, acciza, abonament, subtotal, tva, total: subtotal + tva };
+}
+
+let last = { water: null, power: null };
+
+function render() {
+  const t = state.tarife;
+  const m3 = readConsumption('inWater', 'msgWater');
+  const kwh = readConsumption('inPower', 'msgPower');
+
+  // Apă
+  const w = calcWater(m3, t);
+  $('wPot').textContent = ron(w.potabila);
+  $('wPotDet').textContent = `${num(m3)} m³ × ${num(t.apaPotabila)} RON/m³`;
+  $('wCan').textContent = ron(w.canal);
+  $('wCanDet').textContent = `${num(m3)} m³ × ${num(t.canalizare)} RON/m³`;
+  $('wSub').textContent = ron(w.subtotal);
+  $('wTva').textContent = ron(w.tva);
+  $('wTvaDet').textContent = `potabilă ${num(t.tvaApa)}%: ${ron(w.tvaPot)} · canalizare ${num(t.tvaCanalizare)}%: ${ron(w.tvaCan)}`;
+  $('wTot').textContent = ron(w.total);
+
+  // Energie
+  const p = calcPower(kwh, t, state.allInclusive);
+  $('pDetailed').classList.toggle('hidden', p.allInclusive);
+  $('pAllRows').classList.toggle('hidden', !p.allInclusive);
+  $('allHint').textContent = p.allInclusive
+    ? `kWh × ${num(t.pretFinalKwh)} RON/kWh (TVA ${num(t.tvaEnergie)}% inclus)`
+    : 'Calculul folosește doar prețul final din setări, cu TVA inclus.';
+  if (p.allInclusive) {
+    $('pAllVal').textContent = ron(p.total);
+    $('pAllDet').textContent = `${num(kwh)} kWh × ${num(t.pretFinalKwh)} RON/kWh`;
+    $('pTvaDet').textContent = `${num(t.tvaEnergie)}% (inclus în preț)`;
+  } else {
+    $('pEn').textContent = ron(p.energie);
+    $('pEnDet').textContent = `${num(kwh)} kWh × ${num(t.pretEnergie)} RON/kWh`;
+    $('pDist').textContent = ron(p.distributie);
+    $('pDistDet').textContent = `${num(kwh)} kWh × ${num(t.distributieTransport)} RON/kWh`;
+    $('pCert').textContent = ron(p.certificate);
+    $('pCertDet').textContent = `${num(kwh)} kWh × ${num(t.certificateCogenerare)} RON/kWh`;
+    $('pAcc').textContent = ron(p.acciza);
+    $('pAccDet').textContent = `${num(kwh)} kWh × ${num(t.acciza)} RON/kWh`;
+    $('pAbon').textContent = ron(p.abonament);
+    $('rowAbon').classList.toggle('muted', p.abonament === 0);
+    $('pTvaDet').textContent = `${num(t.tvaEnergie)}% aplicat pe subtotal`;
+  }
+  // Avertisment când tarifele folosite sunt 0 (altfel totalul rămâne 0 fără explicație)
+  const fara = p.allInclusive
+    ? t.pretFinalKwh === 0
+    : (t.pretEnergie + t.distributieTransport + t.certificateCogenerare + t.acciza + t.abonament) === 0;
+  if (fara && !$('inPower').classList.contains('invalid')) {
+    $('msgPower').textContent = p.allInclusive
+      ? 'Prețul final all-inclusive este 0 – completați-l în ⚙️ Setări tarife.'
+      : 'Tarifele de energie sunt 0 – completați-le în ⚙️ Setări tarife.';
+  }
+  if (t.apaPotabila + t.canalizare === 0 && !$('inWater').classList.contains('invalid')) {
+    $('msgWater').textContent = 'Tarifele de apă sunt 0 – completați-le în ⚙️ Setări tarife.';
+  }
+  $('pSub').textContent = ron(p.subtotal);
+  $('pTva').textContent = ron(p.tva);
+  $('pTot').textContent = ron(p.total);
+
+  // Total general
+  $('gW').textContent = ron(w.total);
+  $('gP').textContent = ron(p.total);
+  $('gT').textContent = ron(w.total + p.total);
+
+  last = { water: w, power: p };
+  saveState();
+}
+
+// ===== Panou setări =====
+function buildSettings() {
+  for (const [group, containerId] of [['water', 'setWater'], ['power', 'setPower']]) {
+    const box = $(containerId);
+    box.innerHTML = '';
+    for (const f of SETTINGS_FIELDS[group]) {
+      const row = document.createElement('div');
+      row.className = 'set-row';
+      const id = 'set_' + f.key;
+      row.innerHTML = `<label for="${id}">${f.label}<small>${f.unit}</small></label>
+        <input type="text" id="${id}" inputmode="decimal" autocomplete="off">`;
+      box.appendChild(row);
+      const input = row.querySelector('input');
+      input.value = num(state.tarife[f.key]).replace(/\./g, '');
+      input.addEventListener('input', () => {
+        const n = parseInput(input.value);
+        if (n === null || Number.isNaN(n)) {
+          input.classList.add('invalid');
+          $('msgSettings').textContent = `„${f.label}”: valoare goală, negativă sau invalidă – se păstrează ultima valoare validă (${num(state.tarife[f.key])}).`;
+          return;
+        }
+        input.classList.remove('invalid');
+        if (!document.querySelector('#settingsCard input.invalid')) $('msgSettings').textContent = '';
+        state.tarife[f.key] = n;
+        render();
+      });
+    }
+  }
+}
+
+$('btnSettings').addEventListener('click', () => {
+  const card = $('settingsCard');
+  const open = card.classList.toggle('hidden') === false;
+  $('btnSettings').setAttribute('aria-expanded', String(open));
+  if (open) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+$('btnReset').addEventListener('click', () => {
+  if (!confirm('Resetați toate tarifele la valorile implicite?')) return;
+  state.tarife = { ...DEFAULTS };
+  $('msgSettings').textContent = '';
+  buildSettings();
+  render();
+  toast('Tarifele au fost resetate la valorile implicite.');
+});
+
+// ===== Rezumat / clipboard =====
+function buildSummary() {
+  const { water: w, power: p } = last;
+  const t = state.tarife;
+  const date = new Date().toLocaleDateString('ro-RO', { day: '2-digit', month: 'long', year: 'numeric' });
+  const L = [];
+  L.push(`REZUMAT UTILITĂȚI – Timișoara (${date})`);
+  L.push('');
+  L.push(`💧 APĂ (Aquatim) – consum ${num(w.m3)} m³`);
+  L.push(`  Apă potabilă: ${num(w.m3)} m³ × ${num(t.apaPotabila)} RON/m³ = ${ron(w.potabila)}`);
+  L.push(`  Canalizare: ${num(w.m3)} m³ × ${num(t.canalizare)} RON/m³ = ${ron(w.canal)}`);
+  L.push(`  Subtotal fără TVA: ${ron(w.subtotal)}`);
+  L.push(`  TVA apă potabilă (${num(t.tvaApa)}%): ${ron(w.tvaPot)}`);
+  L.push(`  TVA canalizare (${num(t.tvaCanalizare)}%): ${ron(w.tvaCan)}`);
+  L.push(`  TOTAL APĂ: ${ron(w.total)}`);
+  L.push('');
+  L.push(`⚡ ENERGIE ELECTRICĂ (PPC) – consum ${num(p.kwh)} kWh`);
+  if (p.allInclusive) {
+    L.push(`  Preț final all-inclusive: ${num(p.kwh)} kWh × ${num(t.pretFinalKwh)} RON/kWh (TVA inclus)`);
+  } else {
+    L.push(`  Energie activă: ${num(p.kwh)} kWh × ${num(t.pretEnergie)} RON/kWh = ${ron(p.energie)}`);
+    L.push(`  Distribuție + transport: ${num(p.kwh)} kWh × ${num(t.distributieTransport)} RON/kWh = ${ron(p.distributie)}`);
+    L.push(`  Certificate verzi + cogenerare: ${num(p.kwh)} kWh × ${num(t.certificateCogenerare)} RON/kWh = ${ron(p.certificate)}`);
+    L.push(`  Acciză: ${num(p.kwh)} kWh × ${num(t.acciza)} RON/kWh = ${ron(p.acciza)}`);
+    L.push(`  Abonament / cost fix: ${ron(p.abonament)}`);
+  }
+  L.push(`  Subtotal fără TVA: ${ron(p.subtotal)}`);
+  L.push(`  TVA (${num(t.tvaEnergie)}%${p.allInclusive ? ', inclus' : ''}): ${ron(p.tva)}`);
+  L.push(`  TOTAL ENERGIE: ${ron(p.total)}`);
+  L.push('');
+  L.push(`TOTAL UTILITĂȚI: ${ron(w.total)} + ${ron(p.total)} = ${ron(w.total + p.total)}`);
+  L.push('');
+  L.push('Valorile sunt estimative. Verificați tarifele actuale pe factura Aquatim / PPC.');
+  return L.join('\n');
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* încercăm metoda alternativă */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+$('btnCopy').addEventListener('click', async () => {
+  const ok = await copyText(buildSummary());
+  toast(ok ? '✅ Rezumatul a fost copiat în clipboard.' : '⚠️ Nu s-a putut copia automat.');
+});
+
+let toastTimer;
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ===== Verificare online a tarifelor (în fundal) =====
+// Format așteptat al fișierului: { "actualizat": "2026-12-11", "sursa": "...", "tarife": { "apaPotabila": 9.43, ... } }
+// Se aplică doar cheile cunoscute din DEFAULTS, cu valori numerice ≥ 0.
+const FIELD_INFO = Object.fromEntries([...SETTINGS_FIELDS.water, ...SETTINGS_FIELDS.power].map(f => [f.key, f]));
+let pendingRemote = null;
+let checking = false;
+
+function setOnlineStatus(text, kind = '') {
+  const el = $('onlineStatus');
+  el.textContent = text;
+  el.className = 'online-status' + (kind ? ' ' + kind : '');
+}
+
+function lastCheckText() {
+  if (!state.online.lastCheck) return 'Nicio verificare încă.';
+  return 'Ultima verificare: ' + new Date(state.online.lastCheck).toLocaleString('ro-RO', { dateStyle: 'medium', timeStyle: 'short' }) + '.';
+}
+
+function sanitizeRemote(data) {
+  const src = data && typeof data === 'object' ? (data.tarife ?? data) : null;
+  if (!src || typeof src !== 'object') throw new Error('fișierul nu are formatul așteptat');
+  const out = {};
+  for (const k of Object.keys(DEFAULTS)) {
+    const v = typeof src[k] === 'string' ? parseInput(src[k]) : src[k];
+    if (typeof v === 'number' && isFinite(v) && v >= 0) out[k] = v;
+  }
+  if (!Object.keys(out).length) throw new Error('nu conține niciun tarif recunoscut');
+  return out;
+}
+
+async function checkOnline({ manual = false } = {}) {
+  const url = state.online.url.trim();
+  if (!url) {
+    setOnlineStatus('Completați adresa fișierului tarife.json pentru a activa verificarea online.');
+    return;
+  }
+  if (!navigator.onLine) {
+    setOnlineStatus('Fără conexiune la internet – se va verifica automat când revine. ' + lastCheckText());
+    return;
+  }
+  if (checking) return;
+  checking = true;
+  setOnlineStatus('Se verifică tarifele online…');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+    if (!res.ok) throw new Error('serverul a răspuns ' + res.status);
+    const data = await res.json();
+    const remote = sanitizeRemote(data);
+    state.online.lastCheck = Date.now();
+
+    const changes = Object.entries(remote).filter(([k, v]) => Math.abs(v - state.tarife[k]) > 1e-9);
+    const sig = JSON.stringify(remote);
+    if (!changes.length) {
+      hideBanner();
+      setOnlineStatus('✅ Tarifele sunt la zi. ' + lastCheckText(), 'ok');
+    } else if (!manual && state.online.ignored === sig) {
+      setOnlineStatus(`${changes.length} diferențe ignorate anterior. ` + lastCheckText());
+    } else {
+      pendingRemote = { remote, sig };
+      showBanner(changes, data);
+      setOnlineStatus(`🔔 ${changes.length} tarif(e) diferit(e) găsit(e). ` + lastCheckText());
+    }
+    saveState();
+  } catch (e) {
+    const reason = e.name === 'AbortError' ? 'timpul de așteptare a expirat' : (e.message || 'eroare necunoscută');
+    setOnlineStatus('⚠️ Verificarea a eșuat: ' + reason + '. Se folosesc tarifele salvate. ' + lastCheckText(), 'err');
+  } finally {
+    clearTimeout(timer);
+    checking = false;
+  }
+}
+
+function showBanner(changes, data) {
+  const list = $('updList');
+  list.innerHTML = '';
+  for (const [k, v] of changes) {
+    const f = FIELD_INFO[k];
+    const li = document.createElement('li');
+    li.textContent = `${f.label}: ${num(state.tarife[k])} → ${num(v)} ${f.unit}`;
+    list.appendChild(li);
+  }
+  const meta = [];
+  if (typeof data?.actualizat === 'string') meta.push('Actualizat: ' + data.actualizat);
+  if (typeof data?.sursa === 'string') meta.push('Sursă: ' + data.sursa);
+  $('updSrc').textContent = meta.join(' · ');
+  $('updBanner').classList.remove('hidden');
+}
+
+function hideBanner() {
+  $('updBanner').classList.add('hidden');
+  pendingRemote = null;
+}
+
+$('btnApply').addEventListener('click', () => {
+  if (!pendingRemote) return;
+  Object.assign(state.tarife, pendingRemote.remote);
+  state.online.ignored = null;
+  hideBanner();
+  buildSettings();
+  render();
+  setOnlineStatus('✅ Tarifele noi au fost aplicate. ' + lastCheckText(), 'ok');
+  toast('Tarifele au fost actualizate.');
+});
+
+$('btnIgnore').addEventListener('click', () => {
+  if (pendingRemote) state.online.ignored = pendingRemote.sig;
+  hideBanner();
+  saveState();
+  setOnlineStatus('Diferențele au fost ignorate. ' + lastCheckText());
+});
+
+$('inUrl').addEventListener('change', () => {
+  state.online.url = $('inUrl').value.trim();
+  state.online.ignored = null;
+  saveState();
+  if (state.online.url) checkOnline({ manual: true });
+  else setOnlineStatus('Completați adresa fișierului tarife.json pentru a activa verificarea online.');
+});
+$('btnCheck').addEventListener('click', () => {
+  state.online.url = $('inUrl').value.trim();
+  saveState();
+  checkOnline({ manual: true });
+});
+$('chkAuto').addEventListener('change', e => {
+  state.online.auto = e.target.checked;
+  saveState();
+  if (state.online.auto) checkOnline();
+});
+
+function autoCheck() { if (state.online.auto) checkOnline(); }
+window.addEventListener('online', autoCheck);
+setInterval(autoCheck, INTERVAL_VERIFICARE_MS);
+
+// ===== Inițializare =====
+loadState();
+$('inUrl').value = state.online.url;
+$('chkAuto').checked = state.online.auto;
+setOnlineStatus(state.online.url ? lastCheckText() : 'Completați adresa fișierului tarife.json pentru a activa verificarea online.');
+$('chkAll').checked = state.allInclusive;
+$('chkAll').addEventListener('change', e => { state.allInclusive = e.target.checked; render(); });
+$('inWater').addEventListener('input', render);
+$('inPower').addEventListener('input', render);
+buildSettings();
+render();
+autoCheck(); // prima verificare în fundal, la deschiderea paginii
+</script>
+</body>
+</html>
