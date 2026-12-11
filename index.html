@@ -223,7 +223,7 @@
       <h3>🌐 Verificare online a tarifelor</h3>
       <label class="field" for="inUrl">Adresa fișierului tarife.json (de ex. linkul „Raw” al unui GitHub Gist)</label>
       <div class="online-row">
-        <input type="text" id="inUrl" autocomplete="off" spellcheck="false" placeholder="https://gist.githubusercontent.com/…/raw/tarife.json">
+        <input type="text" id="inUrl" autocomplete="off" spellcheck="false" placeholder="tarife.json">
         <button type="button" id="btnCheck">🔄 Verifică acum</button>
       </div>
       <label class="check">
@@ -331,7 +331,8 @@ const DEFAULTS = {
 const STORAGE_KEY = 'calculatorUtilitatiTimisoara.v1';
 
 // Adresa implicită a fișierului tarife.json verificat online (gol = nesetată; se poate completa și din Setări)
-const TARIFE_URL_IMPLICIT = '';
+// 'tarife.json' = fișierul aflat lângă index.html (ex. pe GitHub Pages). Se poate înlocui cu o adresă completă.
+const TARIFE_URL_IMPLICIT = 'tarife.json';
 const INTERVAL_VERIFICARE_MS = 6 * 60 * 60 * 1000; // 6 ore
 
 // Descrierea câmpurilor din panoul de setări
@@ -672,6 +673,11 @@ async function checkOnline({ manual = false } = {}) {
     setOnlineStatus('Completați adresa fișierului tarife.json pentru a activa verificarea online.');
     return;
   }
+  // Pagina deschisă ca fișier local (file://) nu poate citi alte fișiere locale
+  if (location.protocol === 'file:' && !/^https?:\/\//i.test(url)) {
+    setOnlineStatus('Verificarea cu adresa „' + url + '” funcționează doar pe site (ex. GitHub Pages), nu din fișierul deschis local.');
+    return;
+  }
   if (!navigator.onLine) {
     setOnlineStatus('Fără conexiune la internet – se va verifica automat când revine. ' + lastCheckText());
     return;
@@ -682,7 +688,9 @@ async function checkOnline({ manual = false } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
-    const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+    // Parametrul „_” ocolește cache-ul serverului (GitHub Pages păstrează fișierele ~10 minute)
+    const fetchUrl = url + (url.includes('?') ? '&' : '?') + '_=' + Date.now();
+    const res = await fetch(fetchUrl, { cache: 'no-store', signal: ctrl.signal });
     if (!res.ok) throw new Error('serverul a răspuns ' + res.status);
     const data = await res.json();
     const remote = sanitizeRemote(data);
